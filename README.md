@@ -20,20 +20,37 @@ This project implements a classic Space Invaders game with a focus on:
 
 ### Running the Game
 
-1. **Build the Docker image:**
+#### Option 1: Using Docker Compose (Recommended for Development)
+
+1. **Build and run with one command:**
+   ```bash
+   docker-compose up
+   ```
+
+2. **Open your browser:**
+   Navigate to `http://localhost:8080`
+
+3. **Changes appear immediately** - No need to rebuild! Edit your files and refresh the browser.
+
+4. **Stop the container:**
+   Press `Ctrl+C` or run `docker-compose down`
+
+#### Option 2: Using Docker Commands
+
+1. **Build the Docker image (only needed once):**
    ```bash
    docker build -t space-invaders .
    ```
 
-2. **Run the container:**
+2. **Run with volume mounting (changes appear immediately):**
    ```bash
-   docker run -p 8080:80 space-invaders
+   docker run -p 8080:80 -v $(pwd):/usr/share/nginx/html:ro space-invaders
    ```
 
 3. **Open your browser:**
    Navigate to `http://localhost:8080`
 
-That's it! The game should now be running.
+**Note:** The Dockerfile now uses volume mounting for development, so file changes appear immediately without rebuilding the image.
 
 ## Architecture
 
@@ -180,32 +197,34 @@ Vintage-inspired styling with:
 ### Dockerfile
 
 The Dockerfile uses `nginx:alpine` as the base image for minimal size:
-- Copies static files to `/usr/share/nginx/html`
-- Copies custom nginx configuration
+- Copies only nginx configuration (files are mounted as volume for development)
 - Exposes port 80
+- Designed for development with live file updates
 
 ### nginx.conf
 
 Custom Nginx configuration includes:
 - Gzip compression for performance
 - Proper MIME types
-- Static asset caching
+- Cache disabled for development (changes appear immediately)
 - Security headers
 
 ### Building and Running
 
+**Development (with live updates):**
 ```bash
-# Build image
+# Using docker-compose (recommended)
+docker-compose up
+
+# Or using docker commands
 docker build -t space-invaders .
+docker run -p 8080:80 -v $(pwd):/usr/share/nginx/html:ro space-invaders
+```
 
-# Run container
-docker run -d -p 8080:80 --name space-invaders space-invaders
-
-# Stop container
-docker stop space-invaders
-
-# Remove container
-docker rm space-invaders
+**Production (files copied into image):**
+For production, you may want to copy files into the image. Modify the Dockerfile to include:
+```dockerfile
+COPY index.html game.js style.css /usr/share/nginx/html/
 ```
 
 ## Development
