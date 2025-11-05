@@ -23,7 +23,7 @@ const CONFIG = {
     ENEMY_SPEED: 1,
     ENEMY_STEP_DOWN: 30,
     ENEMY_SHOOT_PROBABILITY: 0.001, // Probability per frame for each enemy to shoot
-    INITIAL_LIVES: 3
+    INITIAL_LIVES: 5
 };
 
 // ============================================================================
@@ -58,7 +58,7 @@ const ctx = canvas.getContext('2d');
 class Player {
     constructor() {
         this.x = CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER_WIDTH / 2;
-        this.y = CONFIG.CANVAS_HEIGHT - 50;
+        this.y = 50; // Player at top
         this.width = CONFIG.PLAYER_WIDTH;
         this.height = CONFIG.PLAYER_HEIGHT;
         this.speed = CONFIG.PLAYER_SPEED;
@@ -88,11 +88,11 @@ class Player {
     draw() {
         ctx.fillStyle = '#00ff00'; // Green - vintage color
         ctx.fillRect(this.x, this.y, this.width, this.height);
-        // Add a simple triangle top for ship shape
+        // Add a simple triangle pointing down (ship at top shooting downward)
         ctx.beginPath();
-        ctx.moveTo(this.x + this.width / 2, this.y);
-        ctx.lineTo(this.x, this.y + this.height);
-        ctx.lineTo(this.x + this.width, this.y + this.height);
+        ctx.moveTo(this.x + this.width / 2, this.y + this.height);
+        ctx.lineTo(this.x, this.y);
+        ctx.lineTo(this.x + this.width, this.y);
         ctx.closePath();
         ctx.fill();
     }
@@ -151,6 +151,13 @@ class Enemy {
     }
 
     /**
+     * Move enemy up
+     */
+    moveUp() {
+        this.y -= CONFIG.ENEMY_STEP_DOWN;
+    }
+
+    /**
      * Get bounding box for collision detection
      */
     getBounds() {
@@ -173,7 +180,7 @@ class Bullet {
         this.width = CONFIG.BULLET_WIDTH;
         this.height = CONFIG.BULLET_HEIGHT;
         this.speed = CONFIG.BULLET_SPEED;
-        this.direction = direction; // 1 for up (player), -1 for down (enemy)
+        this.direction = direction; // -1 for down (player at top), 1 for up (enemy at bottom) - with inverted update logic
         this.active = true;
     }
 
@@ -181,7 +188,7 @@ class Bullet {
      * Update bullet position
      */
     update() {
-        this.y += this.speed * this.direction;
+        this.y -= this.speed * this.direction;
         
         // Deactivate if out of bounds
         if (this.y < 0 || this.y > CONFIG.CANVAS_HEIGHT) {
@@ -195,7 +202,7 @@ class Bullet {
     draw() {
         if (!this.active) return;
         
-        ctx.fillStyle = this.direction === 1 ? '#ffffff' : '#ff0000'; // White for player, red for enemy
+        ctx.fillStyle = this.direction === -1 ? '#ffff00' : '#ff0000'; // Yellow for player (down), red for enemy (up)
         ctx.fillRect(this.x, this.y, this.width, this.height);
     }
 
@@ -295,7 +302,7 @@ function checkBulletPlayerCollisions() {
 function createEnemyWave() {
     enemies = [];
     const startX = 100;
-    const startY = 50;
+    const startY = CONFIG.CANVAS_HEIGHT - 200; // Enemies at bottom
     const spacing = 60;
 
     for (let row = 0; row < CONFIG.ENEMY_ROWS; row++) {
@@ -330,13 +337,13 @@ function updateEnemies() {
         }
 
         if (hitEdge) {
-            // Reverse direction and step down
+            // Reverse direction and step up (toward player at top)
             enemyDirection *= -1;
             for (const enemy of enemies) {
                 if (enemy.alive) {
-                    enemy.moveDown();
+                    enemy.moveUp(); // Move up toward player
                     // Check if enemies reached player
-                    if (enemy.y + enemy.height >= player.y) {
+                    if (enemy.y <= player.y + player.height) {
                         gameOver();
                         return;
                     }
@@ -363,8 +370,8 @@ function handleEnemyShooting() {
         // Random chance to shoot
         if (Math.random() < CONFIG.ENEMY_SHOOT_PROBABILITY) {
             const bulletX = enemy.x + enemy.width / 2 - CONFIG.BULLET_WIDTH / 2;
-            const bulletY = enemy.y + enemy.height;
-            enemyBullets.push(new Bullet(bulletX, bulletY, -1)); // -1 for downward
+            const bulletY = enemy.y;
+            enemyBullets.push(new Bullet(bulletX, bulletY, 1)); // 1 moves up (with inverted update)
         }
     }
 }
@@ -396,8 +403,8 @@ window.addEventListener('keydown', (e) => {
             // Player shooting
             if (playerBullets.length < 3) { // Limit bullets on screen
                 const bulletX = player.x + player.width / 2 - CONFIG.BULLET_WIDTH / 2;
-                const bulletY = player.y;
-                playerBullets.push(new Bullet(bulletX, bulletY, 1)); // 1 for upward
+                const bulletY = player.y + player.height;
+                playerBullets.push(new Bullet(bulletX, bulletY, -1)); // -1 moves down (with inverted update)
             }
         }
     }
