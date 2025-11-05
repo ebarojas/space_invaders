@@ -1,0 +1,11 @@
+# Docker ignore file
+# Exclude unnecessary files from Docker build context
+
+README.md
+.git
+.gitignore
+*.md
+.DS_Store
+node_modules
+.env
+*.log
