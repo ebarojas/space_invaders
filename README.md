@@ -308,6 +308,50 @@ For production, you may want to copy files into the image. Modify the Dockerfile
 COPY index.html game.js style.css /usr/share/nginx/html/
 ```
 
+## GitHub Pages Deployment
+
+This project can be easily deployed to GitHub Pages for free hosting.
+
+### Automatic Deployment via GitHub Actions
+
+The repository includes a GitHub Actions workflow (`.github/workflows/deploy.yml`) that automatically deploys to GitHub Pages when you push to the `main` branch.
+
+**Setup Steps:**
+
+1. **Push your code to GitHub:**
+   ```bash
+   git add .
+   git commit -m "Initial commit"
+   git push origin main
+   ```
+
+2. **Enable GitHub Pages:**
+   - Go to your repository on GitHub
+   - Navigate to **Settings** → **Pages**
+   - Under **Source**, select **GitHub Actions**
+   - Save
+
+3. **Deploy:**
+   - The workflow will automatically run on every push to `main`
+   - Or manually trigger it from the **Actions** tab → **Deploy to GitHub Pages** → **Run workflow**
+
+4. **Access your game:**
+   - Your game will be available at: `https://[your-username].github.io/[repository-name]/`
+   - GitHub Pages typically takes 1-2 minutes to build and deploy
+
+**Manual Deployment:**
+If you prefer to deploy manually, you can also:
+- Go to **Settings** → **Pages**
+- Select your branch (e.g., `main`) and `/ (root)` as the source
+- Save
+
+### Notes
+
+- The workflow is configured for the `main` branch. If your default branch is `master`, update the workflow file accordingly.
+- Only static files (`index.html`, `game.js`, `style.css`) are needed for GitHub Pages.
+- Docker files are not needed for GitHub Pages deployment (they're for local development).
+- GitHub Pages serves over HTTPS, which works perfectly with the Canvas API.
+
 ## Development
 
 ### Local Development (without Docker)
