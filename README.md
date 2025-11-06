@@ -1,5 +1,16 @@
 # Space Invaders - Minimal Implementation
 
+```
+   _____                        _____                     _               
+  / ____|                      |_   _|                   | |              
+ | (___  _ __   __ _  ___ ___    | |  _ ____   ____ _  __| | ___ _ __ ___ 
+  \___ \| '_ \ / _` |/ __/ _ \   | | | '_ \ \ / / _` |/ _` |/ _ \ '__/ __|
+  ____) | |_) | (_| | (_|  __/  _| |_| | | \ V / (_| | (_| |  __/ |  \__ \
+ |_____/| .__/ \__,_|\___\___| |_____|_| |_|\_/ \__,_|\__,_|\___|_|  |___/
+        | |                                                               
+        |_|                                                               
+```
+
 A minimal, well-documented web-based Space Invaders game built with pure vanilla JavaScript, HTML5 Canvas API, and served via Nginx in a Docker container.
 
 ## Overview
@@ -22,18 +33,54 @@ This project implements a classic Space Invaders game with a focus on:
 
 #### Option 1: Using Docker Compose (Recommended for Development)
 
-1. **Build and run with one command:**
+**Basic usage:**
+```bash
+# Start the game (foreground mode - see logs)
+docker-compose up
+
+# Start the game in detached/background mode
+docker-compose up -d
+
+# Stop the game
+docker-compose down
+
+# Stop and remove volumes
+docker-compose down -v
+```
+
+**Development workflow:**
+1. **Start the game:**
    ```bash
    docker-compose up
    ```
+   Or run in background: `docker-compose up -d`
 
 2. **Open your browser:**
    Navigate to `http://localhost:8080`
 
-3. **Changes appear immediately** - No need to rebuild! Edit your files and refresh the browser.
+3. **Make changes:**
+   - Edit any file (`game.js`, `index.html`, `style.css`)
+   - Refresh your browser - changes appear immediately!
+   - No rebuild needed thanks to volume mounting
 
-4. **Stop the container:**
-   Press `Ctrl+C` or run `docker-compose down`
+4. **View logs:**
+   ```bash
+   docker-compose logs -f
+   ```
+
+5. **Restart the container:**
+   ```bash
+   docker-compose restart
+   ```
+
+6. **Rebuild and restart (if Dockerfile changes):**
+   ```bash
+   docker-compose up --build
+   ```
+
+7. **Stop the container:**
+   - If running in foreground: Press `Ctrl+C`
+   - If running in background: `docker-compose down`
 
 #### Option 2: Using Docker Commands
 
@@ -201,6 +248,24 @@ The Dockerfile uses `nginx:alpine` as the base image for minimal size:
 - Exposes port 80
 - Designed for development with live file updates
 
+### docker-compose.yml
+
+The `docker-compose.yml` file simplifies container management:
+- **Service definition**: Defines the `space-invaders` service
+- **Port mapping**: Maps container port 80 to host port 8080
+- **Volume mounting**: Mounts current directory to `/usr/share/nginx/html` for live updates
+- **Auto-restart**: Container restarts automatically unless stopped manually
+- **Build context**: Uses the local Dockerfile for building
+
+Key configuration:
+```yaml
+volumes:
+  - .:/usr/share/nginx/html:ro  # Mount current dir (read-only for safety)
+ports:
+  - "8080:80"                     # Host:Container port mapping
+restart: unless-stopped           # Auto-restart policy
+```
+
 ### nginx.conf
 
 Custom Nginx configuration includes:
@@ -212,11 +277,27 @@ Custom Nginx configuration includes:
 ### Building and Running
 
 **Development (with live updates):**
+
+*Using Docker Compose (recommended):*
 ```bash
-# Using docker-compose (recommended)
+# Start in foreground (see logs)
 docker-compose up
 
-# Or using docker commands
+# Start in background
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop
+docker-compose down
+
+# Rebuild if Dockerfile changes
+docker-compose up --build
+```
+
+*Using Docker commands directly:*
+```bash
 docker build -t space-invaders .
 docker run -p 8080:80 -v $(pwd):/usr/share/nginx/html:ro space-invaders
 ```
@@ -279,11 +360,23 @@ Potential enhancements (not included in minimal version):
 
 ### Game not loading
 - Check that all files are in the correct directory
-- Verify Docker container is running: `docker ps`
+- **Verify Docker container is running**:
+  - Docker Compose: `docker-compose ps`
+  - Docker: `docker ps`
 - Check browser console for errors
+- Verify the service is responding: `curl http://localhost:8080`
 
 ### Port already in use
-- Use a different port: `docker run -p 8081:80 space-invaders`
+- **Docker Compose**: Edit `docker-compose.yml` and change `"8080:80"` to `"8081:80"`, then run `docker-compose up`
+- **Docker command**: Use a different port: `docker run -p 8081:80 space-invaders`
+
+### Docker Compose issues
+- **Container already running**: Run `docker-compose down` first, then `docker-compose up`
+- **Changes not appearing**: Make sure you're using `docker-compose up` (volume mounting) not the old build method
+- **View container status**: `docker-compose ps`
+- **Check logs**: `docker-compose logs` or `docker-compose logs -f` for follow mode
+- **Force rebuild**: `docker-compose up --build` to rebuild the image
+- **Clean start**: `docker-compose down -v && docker-compose up` to remove volumes and restart
 
 ### Canvas not rendering
 - Ensure JavaScript is enabled in browser
